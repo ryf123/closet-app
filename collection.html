@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Closet Collection - Gemini Photo Analyzer</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="collection.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>👗 My Closet Collection</h1>
+            <p>Browse and manage your clothing items</p>
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">📸 Analyze New Photo</a>
+                <a href="collection.html" class="nav-link active">👗 View Collection</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="collection-controls">
+                <div class="search-section">
+                    <input type="text" id="searchInput" placeholder="Search clothing items..." class="search-input">
+                    <button id="clearSearch" class="btn btn-secondary">Clear</button>
+                </div>
+                
+                <div class="filter-section">
+                    <label for="typeFilter">Filter by Type:</label>
+                    <select id="typeFilter" class="filter-select">
+                        <option value="">All Types</option>
+                        <option value="shirt">Shirts</option>
+                        <option value="pants">Pants</option>
+                        <option value="dress">Dresses</option>
+                        <option value="sweater">Sweaters</option>
+                        <option value="jacket">Jackets</option>
+                        <option value="shoes">Shoes</option>
+                        <option value="accessories">Accessories</option>
+                        <option value="unknown">Unknown</option>
+                    </select>
+                    
+                    <label for="colorFilter">Filter by Color:</label>
+                    <select id="colorFilter" class="filter-select">
+                        <option value="">All Colors</option>
+                    </select>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="selectAllBtn" class="btn btn-secondary">Select All</button>
+                    <button id="deleteSelectedBtn" class="btn btn-danger" disabled>Delete Selected</button>
+                    <button id="exportBtn" class="btn btn-secondary">💾 Export Collection</button>
+                </div>
+            </div>
+
+            <div class="collection-stats" id="collectionStats">
+                <!-- Stats will be populated by JavaScript -->
+            </div>
+
+            <div class="collection-grid" id="collectionGrid">
+                <!-- Collection items will be populated by JavaScript -->
+            </div>
+
+            <div class="no-items" id="noItems" style="display: none;">
+                <div class="no-items-content">
+                    <h3>No clothing items found</h3>
+                    <p>Start by analyzing some closet photos!</p>
+                    <a href="index.html" class="btn btn-primary">📸 Analyze New Photo</a>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by Google Gemini AI</p>
+        </footer>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Clothing Item</h3>
+                <button id="closeModal" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="editPrompt">Clothing Type:</label>
+                    <input type="text" id="editPrompt" placeholder="e.g., shirt, dress, pants, shoes">
+                </div>
+                <div class="form-group">
+                    <label for="editResult">Description:</label>
+                    <textarea id="editResult" rows="6" placeholder="Describe the clothing item..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editFilename">Filename:</label>
+                    <input type="text" id="editFilename" placeholder="Original image filename">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="saveEdit" class="btn btn-primary">Save Changes</button>
+                <button id="cancelEdit" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="collection.js"></script>
+</body>
+</html>
