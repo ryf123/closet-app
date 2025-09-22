@@ -29,19 +29,16 @@
                     <label for="typeFilter">Filter by Type:</label>
                     <select id="typeFilter" class="filter-select">
                         <option value="">All Types</option>
-                        <option value="shirt">Shirts</option>
-                        <option value="pants">Pants</option>
-                        <option value="dress">Dresses</option>
-                        <option value="sweater">Sweaters</option>
-                        <option value="jacket">Jackets</option>
-                        <option value="shoes">Shoes</option>
-                        <option value="accessories">Accessories</option>
-                        <option value="unknown">Unknown</option>
                     </select>
                     
                     <label for="colorFilter">Filter by Color:</label>
                     <select id="colorFilter" class="filter-select">
                         <option value="">All Colors</option>
+                    </select>
+                    
+                    <label for="tagFilter">Filter by Tag:</label>
+                    <select id="tagFilter" class="filter-select">
+                        <option value="">All Tags</option>
                     </select>
                 </div>
                 
@@ -89,6 +86,11 @@
                 <div class="form-group">
                     <label for="editResult">Description:</label>
                     <textarea id="editResult" rows="6" placeholder="Describe the clothing item..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editTags">Tags:</label>
+                    <input type="text" id="editTags" placeholder="e.g., casual, formal, summer, favorite (comma separated)">
+                    <small>Separate multiple tags with commas</small>
                 </div>
                 <div class="form-group">
                     <label for="editFilename">Filename:</label>

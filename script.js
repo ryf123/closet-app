@@ -2,6 +2,8 @@ class GeminiPhotoAnalyzer {
     constructor() {
         this.apiKey = '';
         this.selectedFile = null;
+        this.selectedFiles = [];
+        this.isBatchMode = false;
         this.db = null;
         this.initializeElements();
         this.attachEventListeners();
@@ -37,12 +39,29 @@ class GeminiPhotoAnalyzer {
         this.editResult = document.getElementById('editResult');
         this.editFilename = document.getElementById('editFilename');
         this.currentEditId = null;
+        this.singleModeBtn = document.getElementById('singleModeBtn');
+        this.batchModeBtn = document.getElementById('batchModeBtn');
+        this.uploadTitle = document.getElementById('uploadTitle');
+        this.uploadSubtitle = document.getElementById('uploadSubtitle');
+        this.batchPreviewSection = document.getElementById('batchPreviewSection');
+        this.batchImages = document.getElementById('batchImages');
+        this.batchCount = document.getElementById('batchCount');
+        this.removeAllImages = document.getElementById('removeAllImages');
+        this.batchProgressSection = document.getElementById('batchProgressSection');
+        this.progressFill = document.getElementById('progressFill');
+        this.progressText = document.getElementById('progressText');
+        this.progressCount = document.getElementById('progressCount');
+        this.batchResults = document.getElementById('batchResults');
     }
 
     attachEventListeners() {
         // File upload events
         this.uploadArea.addEventListener('click', () => this.fileInput.click());
-        this.fileInput.addEventListener('change', (e) => this.handleFileSelect(e.target.files[0]));
+        this.fileInput.addEventListener('change', (e) => this.handleFileSelect(e.target.files));
+        
+        // Mode toggle events
+        this.singleModeBtn.addEventListener('click', () => this.setMode('single'));
+        this.batchModeBtn.addEventListener('click', () => this.setMode('batch'));
         
         // Drag and drop events
         this.uploadArea.addEventListener('dragover', (e) => this.handleDragOver(e));
@@ -51,6 +70,9 @@ class GeminiPhotoAnalyzer {
         
         // Remove image
         this.removeImageBtn.addEventListener('click', () => this.removeImage());
+        
+        // Batch actions
+        this.removeAllImages.addEventListener('click', () => this.removeAllImages());
         
         // API key input
         this.apiKeyInput.addEventListener('input', (e) => this.handleApiKeyChange(e));
@@ -118,7 +140,38 @@ class GeminiPhotoAnalyzer {
         }
     }
 
-    handleFileSelect(file) {
+    setMode(mode) {
+        this.isBatchMode = mode === 'batch';
+        
+        // Update UI
+        this.singleModeBtn.classList.toggle('active', !this.isBatchMode);
+        this.batchModeBtn.classList.toggle('active', this.isBatchMode);
+        
+        // Update file input
+        this.fileInput.multiple = this.isBatchMode;
+        
+        // Update upload area text
+        if (this.isBatchMode) {
+            this.uploadTitle.textContent = 'Drop your photos here';
+            this.uploadSubtitle.textContent = 'or click to browse multiple files';
+        } else {
+            this.uploadTitle.textContent = 'Drop your photo here';
+            this.uploadSubtitle.textContent = 'or click to browse';
+        }
+        
+        // Clear current selection
+        this.clearSelection();
+    }
+
+    handleFileSelect(files) {
+        if (this.isBatchMode) {
+            this.handleBatchFileSelect(files);
+        } else {
+            this.handleSingleFileSelect(files[0]);
+        }
+    }
+
+    handleSingleFileSelect(file) {
         if (!file || !file.type.startsWith('image/')) {
             this.showError('Please select a valid image file.');
             return;
@@ -135,6 +188,39 @@ class GeminiPhotoAnalyzer {
         this.validateForm();
     }
 
+    handleBatchFileSelect(files) {
+        if (!files || files.length === 0) return;
+        
+        const validFiles = [];
+        const errors = [];
+        
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            
+            if (!file.type.startsWith('image/')) {
+                errors.push(`${file.name}: Not a valid image file`);
+                continue;
+            }
+            
+            if (file.size > 10 * 1024 * 1024) {
+                errors.push(`${file.name}: File size must be less than 10MB`);
+                continue;
+            }
+            
+            validFiles.push(file);
+        }
+        
+        if (errors.length > 0) {
+            this.showError(`Some files were skipped:\n${errors.join('\n')}`);
+        }
+        
+        if (validFiles.length > 0) {
+            this.selectedFiles = validFiles;
+            this.displayBatchPreview(validFiles);
+            this.validateForm();
+        }
+    }
+
     displayImagePreview(file) {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -143,6 +229,54 @@ class GeminiPhotoAnalyzer {
             this.uploadArea.style.display = 'none';
         };
         reader.readAsDataURL(file);
+    }
+
+    displayBatchPreview(files) {
+        this.batchImages.innerHTML = '';
+        
+        files.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const imageItem = document.createElement('div');
+                imageItem.className = 'batch-image-item';
+                imageItem.innerHTML = `
+                    <img src="${e.target.result}" alt="${file.name}">
+                    <button class="batch-image-remove" onclick="app.removeBatchImage(${index})">&times;</button>
+                `;
+                this.batchImages.appendChild(imageItem);
+            };
+            reader.readAsDataURL(file);
+        });
+        
+        this.batchCount.textContent = `${files.length} image${files.length !== 1 ? 's' : ''} selected`;
+        this.batchPreviewSection.style.display = 'block';
+        this.uploadArea.style.display = 'none';
+    }
+
+    removeBatchImage(index) {
+        this.selectedFiles.splice(index, 1);
+        
+        if (this.selectedFiles.length === 0) {
+            this.clearSelection();
+        } else {
+            this.displayBatchPreview(this.selectedFiles);
+            this.validateForm();
+        }
+    }
+
+    removeAllImages() {
+        this.clearSelection();
+    }
+
+    clearSelection() {
+        this.selectedFile = null;
+        this.selectedFiles = [];
+        this.previewSection.style.display = 'none';
+        this.batchPreviewSection.style.display = 'none';
+        this.batchProgressSection.style.display = 'none';
+        this.uploadArea.style.display = 'block';
+        this.fileInput.value = '';
+        this.validateForm();
     }
 
     removeImage() {
@@ -224,14 +358,30 @@ class GeminiPhotoAnalyzer {
     }
 
     validateForm() {
-        const hasImage = this.selectedFile !== null;
+        const hasImage = this.isBatchMode ? this.selectedFiles.length > 0 : this.selectedFile !== null;
         const hasPrompt = this.promptInput.value.trim().length > 0;
         const hasApiKey = this.apiKey.length > 0;
         
         this.analyzeBtn.disabled = !(hasImage && hasPrompt && hasApiKey);
+        
+        // Update button text
+        const btnText = this.analyzeBtn.querySelector('.btn-text');
+        if (this.isBatchMode && this.selectedFiles.length > 0) {
+            btnText.textContent = `Analyze ${this.selectedFiles.length} Image${this.selectedFiles.length !== 1 ? 's' : ''}`;
+        } else {
+            btnText.textContent = 'Analyze Image';
+        }
     }
 
     async analyzeImage() {
+        if (this.isBatchMode) {
+            await this.analyzeBatchImages();
+        } else {
+            await this.analyzeSingleImage();
+        }
+    }
+
+    async analyzeSingleImage() {
         if (!this.selectedFile || !this.promptInput.value.trim() || !this.apiKey) {
             this.showError('Please provide an image, prompt, and API key.');
             return;
@@ -302,6 +452,103 @@ class GeminiPhotoAnalyzer {
         }
     }
 
+    async analyzeBatchImages() {
+        if (!this.selectedFiles.length || !this.promptInput.value.trim() || !this.apiKey) {
+            this.showError('Please provide images, prompt, and API key.');
+            return;
+        }
+
+        this.setLoading(true);
+        this.hideResults();
+        this.showBatchProgress();
+
+        const totalFiles = this.selectedFiles.length;
+        let processedCount = 0;
+        let successCount = 0;
+        let errorCount = 0;
+
+        // Initialize progress
+        this.updateProgress(0, totalFiles, 'Starting batch analysis...');
+
+        for (let i = 0; i < this.selectedFiles.length; i++) {
+            const file = this.selectedFiles[i];
+            
+            try {
+                this.updateProgress(processedCount, totalFiles, `Processing ${file.name}...`);
+                this.addBatchResult(file.name, 'processing', 'Processing...');
+
+                // Convert image to base64
+                const base64Image = await this.fileToBase64(file);
+                
+                // Prepare the request
+                const requestBody = {
+                    contents: [{
+                        parts: [
+                            { text: this.promptInput.value.trim() },
+                            {
+                                inline_data: {
+                                    mime_type: file.type,
+                                    data: base64Image
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        temperature: 0.4,
+                        topK: 32,
+                        topP: 1,
+                        maxOutputTokens: 4096,
+                    }
+                };
+
+                // Make API call to Gemini
+                const response = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${this.apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(requestBody)
+                    }
+                );
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+                    const result = data.candidates[0].content.parts[0].text;
+                    
+                    // Parse and save individual clothing items
+                    await this.parseAndSaveClothingItemsWithFile(result, file);
+                    
+                    this.updateBatchResult(file.name, 'success', 'Success');
+                    successCount++;
+                } else {
+                    throw new Error('No analysis results received from Gemini API');
+                }
+
+            } catch (error) {
+                console.error(`Error processing ${file.name}:`, error);
+                this.updateBatchResult(file.name, 'error', `Error: ${error.message}`);
+                errorCount++;
+            }
+
+            processedCount++;
+            this.updateProgress(processedCount, totalFiles, `Completed ${processedCount} of ${totalFiles} images`);
+        }
+
+        // Final results
+        this.updateProgress(totalFiles, totalFiles, `Batch complete! ${successCount} successful, ${errorCount} errors`);
+        this.showSuccess(`Batch analysis complete! ${successCount} images processed successfully, ${errorCount} errors.`);
+        
+        this.setLoading(false);
+    }
+
     fileToBase64(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -370,11 +617,15 @@ class GeminiPhotoAnalyzer {
     }
 
     async parseAndSaveClothingItems(result) {
+        await this.parseAndSaveClothingItemsWithFile(result, this.selectedFile);
+    }
+
+    async parseAndSaveClothingItemsWithFile(result, file) {
         try {
             // Create thumbnail for this analysis
             let thumbnailDataUrl = null;
             try {
-                thumbnailDataUrl = await this.createThumbnail(this.selectedFile);
+                thumbnailDataUrl = await this.createThumbnail(file);
             } catch (thumbnailError) {
                 console.warn('Failed to create thumbnail:', thumbnailError);
             }
@@ -398,9 +649,10 @@ class GeminiPhotoAnalyzer {
                     cloth_main_color: 'unknown',
                     cloth_all_colors: ['unknown'],
                     description: result,
-                    filename: this.selectedFile.name,
+                    filename: file.name,
                     analysis_id: Date.now(), // Use timestamp as analysis ID
-                    thumbnail: thumbnailDataUrl
+                    thumbnail: thumbnailDataUrl,
+                    tags: []
                 });
                 return;
             }
@@ -417,9 +669,10 @@ class GeminiPhotoAnalyzer {
                         cloth_main_color: item.color?.main || 'unknown',
                         cloth_all_colors: item.color?.all_colors || ['unknown'],
                         description: item.description || 'No description provided',
-                        filename: this.selectedFile.name,
+                        filename: file.name,
                         analysis_id: analysisId,
-                        thumbnail: thumbnailDataUrl
+                        thumbnail: thumbnailDataUrl,
+                        tags: []
                     });
                 }
                 console.log(`Saved ${parsedData.items.length} clothing items to database`);
@@ -604,6 +857,41 @@ class GeminiPhotoAnalyzer {
                 errorDiv.remove();
             }
         }, 5000);
+    }
+
+    showBatchProgress() {
+        this.batchProgressSection.style.display = 'block';
+        this.batchResults.innerHTML = '';
+    }
+
+    updateProgress(current, total, text) {
+        const percentage = (current / total) * 100;
+        this.progressFill.style.width = `${percentage}%`;
+        this.progressText.textContent = text;
+        this.progressCount.textContent = `${current} / ${total}`;
+    }
+
+    addBatchResult(filename, status, message) {
+        const resultItem = document.createElement('div');
+        resultItem.className = 'batch-result-item';
+        resultItem.innerHTML = `
+            <span class="batch-result-filename">${filename}</span>
+            <span class="batch-result-status ${status}">${message}</span>
+        `;
+        this.batchResults.appendChild(resultItem);
+    }
+
+    updateBatchResult(filename, status, message) {
+        const resultItems = this.batchResults.querySelectorAll('.batch-result-item');
+        for (let item of resultItems) {
+            const filenameSpan = item.querySelector('.batch-result-filename');
+            if (filenameSpan && filenameSpan.textContent === filename) {
+                const statusSpan = item.querySelector('.batch-result-status');
+                statusSpan.className = `batch-result-status ${status}`;
+                statusSpan.textContent = message;
+                break;
+            }
+        }
     }
 
     showSuccess(message) {

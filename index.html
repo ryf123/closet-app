@@ -19,11 +19,16 @@
 
         <main>
             <div class="upload-section">
+                <div class="upload-mode-toggle">
+                    <button id="singleModeBtn" class="mode-btn active">Single Photo</button>
+                    <button id="batchModeBtn" class="mode-btn">Batch Upload</button>
+                </div>
+                
                 <div class="upload-area" id="uploadArea">
                     <div class="upload-content">
                         <div class="upload-icon">📸</div>
-                        <h3>Drop your photo here</h3>
-                        <p>or click to browse</p>
+                        <h3 id="uploadTitle">Drop your photo here</h3>
+                        <p id="uploadSubtitle">or click to browse</p>
                         <input type="file" id="fileInput" accept="image/*" hidden>
                     </div>
                 </div>
@@ -32,6 +37,15 @@
                     <h3>Selected Image:</h3>
                     <img id="imagePreview" alt="Preview">
                     <button id="removeImage" class="btn btn-secondary">Remove Image</button>
+                </div>
+
+                <div class="batch-preview-section" id="batchPreviewSection" style="display: none;">
+                    <h3>Selected Images:</h3>
+                    <div class="batch-images" id="batchImages"></div>
+                    <div class="batch-actions">
+                        <button id="removeAllImages" class="btn btn-secondary">Remove All</button>
+                        <span id="batchCount" class="batch-count"></span>
+                    </div>
                 </div>
             </div>
 
@@ -75,6 +89,18 @@
                     <button id="historyBtn" class="btn btn-secondary">📚 View History</button>
                     <button id="exportBtn" class="btn btn-secondary">💾 Export Data</button>
                 </div>
+            </div>
+
+            <div class="batch-progress-section" id="batchProgressSection" style="display: none;">
+                <h3>Batch Processing Progress:</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-info">
+                    <span id="progressText">Processing...</span>
+                    <span id="progressCount">0 / 0</span>
+                </div>
+                <div class="batch-results" id="batchResults"></div>
             </div>
 
             <div class="results-section" id="resultsSection" style="display: none;">

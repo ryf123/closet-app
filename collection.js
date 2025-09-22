@@ -27,7 +27,9 @@ class ClosetCollection {
         this.cancelEdit = document.getElementById('cancelEdit');
         this.editPrompt = document.getElementById('editPrompt');
         this.editResult = document.getElementById('editResult');
+        this.editTags = document.getElementById('editTags');
         this.editFilename = document.getElementById('editFilename');
+        this.tagFilter = document.getElementById('tagFilter');
     }
 
     attachEventListeners() {
@@ -36,6 +38,7 @@ class ClosetCollection {
         this.clearSearchBtn.addEventListener('click', () => this.clearSearch());
         this.typeFilter.addEventListener('change', () => this.applyFilters());
         this.colorFilter.addEventListener('change', () => this.applyFilters());
+        this.tagFilter.addEventListener('change', () => this.applyFilters());
         
         // Selection events
         this.selectAllBtn.addEventListener('click', () => this.toggleSelectAll());
@@ -75,7 +78,9 @@ class ClosetCollection {
     async loadCollection() {
         try {
             this.allItems = await this.getAllClothingItems();
+            this.populateTypeFilter();
             this.populateColorFilter();
+            this.populateTagFilter();
             this.applyFilters();
             this.updateStats();
         } catch (error) {
@@ -118,21 +123,53 @@ class ClosetCollection {
         });
     }
 
+    populateTypeFilter() {
+        const types = [...new Set(this.allItems.map(item => item.cloth_type))].sort();
+        this.typeFilter.innerHTML = '<option value="">All Types</option>';
+        types.forEach(type => {
+            const option = document.createElement('option');
+            option.value = type;
+            option.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+            this.typeFilter.appendChild(option);
+        });
+    }
+
+    populateTagFilter() {
+        const allTags = new Set();
+        this.allItems.forEach(item => {
+            if (item.tags && Array.isArray(item.tags)) {
+                item.tags.forEach(tag => allTags.add(tag.trim()));
+            }
+        });
+        
+        const sortedTags = [...allTags].sort();
+        this.tagFilter.innerHTML = '<option value="">All Tags</option>';
+        sortedTags.forEach(tag => {
+            const option = document.createElement('option');
+            option.value = tag;
+            option.textContent = tag;
+            this.tagFilter.appendChild(option);
+        });
+    }
+
     applyFilters() {
         const searchTerm = this.searchInput.value.toLowerCase();
         const typeFilter = this.typeFilter.value;
         const colorFilter = this.colorFilter.value;
+        const tagFilter = this.tagFilter.value;
 
         this.filteredItems = this.allItems.filter(item => {
             const matchesSearch = !searchTerm || 
                 item.cloth_type.toLowerCase().includes(searchTerm) ||
                 item.description.toLowerCase().includes(searchTerm) ||
-                item.filename.toLowerCase().includes(searchTerm);
+                item.filename.toLowerCase().includes(searchTerm) ||
+                (item.tags && item.tags.some(tag => tag.toLowerCase().includes(searchTerm)));
             
             const matchesType = !typeFilter || item.cloth_type === typeFilter;
             const matchesColor = !colorFilter || item.cloth_main_color === colorFilter;
+            const matchesTag = !tagFilter || (item.tags && item.tags.includes(tagFilter));
 
-            return matchesSearch && matchesType && matchesColor;
+            return matchesSearch && matchesType && matchesColor && matchesTag;
         });
 
         // Sort by color when displaying items (either all types or specific type)
@@ -169,6 +206,9 @@ class ClosetCollection {
                 `<img src="${item.thumbnail}" alt="Thumbnail" class="collection-thumbnail">` : 
                 '<div class="collection-thumbnail-placeholder">📷</div>';
             
+            const tagsHtml = item.tags && item.tags.length > 0 ? 
+                `<div class="collection-tags">${item.tags.map(tag => `<span class="collection-tag">${tag}</span>`).join('')}</div>` : '';
+            
             const isSelected = this.selectedItems.has(item.id);
             
             html += `
@@ -183,6 +223,7 @@ class ClosetCollection {
                         </div>
                     </div>
                     <div class="collection-item-description">${item.description}</div>
+                    ${tagsHtml}
                     <div class="collection-item-meta">
                         <span class="collection-meta-tag">${item.cloth_main_color}</span>
                         <span class="collection-meta-tag">${item.filename}</span>
@@ -314,6 +355,7 @@ class ClosetCollection {
             this.currentEditId = id;
             this.editPrompt.value = item.cloth_type;
             this.editResult.value = item.description;
+            this.editTags.value = item.tags ? item.tags.join(', ') : '';
             this.editFilename.value = item.filename;
             
             this.editModal.style.display = 'flex';
@@ -346,10 +388,15 @@ class ClosetCollection {
                 return;
             }
             
+            const tags = this.editTags.value.trim() ? 
+                this.editTags.value.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : 
+                [];
+
             const updatedData = {
                 ...originalItem,
                 cloth_type: this.editPrompt.value.trim(),
                 description: this.editResult.value.trim(),
+                tags: tags,
                 filename: this.editFilename.value.trim(),
                 lastModified: new Date().toISOString()
             };
@@ -382,6 +429,7 @@ class ClosetCollection {
         this.currentEditId = null;
         this.editPrompt.value = '';
         this.editResult.value = '';
+        this.editTags.value = '';
         this.editFilename.value = '';
     }
 
@@ -393,7 +441,8 @@ class ClosetCollection {
                 filters: {
                     search: this.searchInput.value,
                     type: this.typeFilter.value,
-                    color: this.colorFilter.value
+                    color: this.colorFilter.value,
+                    tag: this.tagFilter.value
                 },
                 clothingItems: this.filteredItems
             };
